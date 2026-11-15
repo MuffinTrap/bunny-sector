@@ -167,7 +167,6 @@ void RegisterBunnySector(mgdl_AngelScript* angel)
 	as_engine->RegisterGlobalFunction("void BunnySector_Setup3D(float aspectView, float aspectCamera)", asGLFunctionLink(BunnySector_Setup3D), asGLFunctionCall);
 
 	as_engine->RegisterGlobalFunction("void BunnySector_AlignCameraToPlayer(int playerIndex)", asGLFunctionLink(BunnySector_AlignCameraToPlayer), asGLFunctionCall);
-	as_engine->RegisterGlobalFunction("void BunnySector_DrawWallF(float startx, float starty, float endx, float endy, float normalx, float normalz, s32 floory, s32 ceilingy, s16 picnum, s8 shade)", asGLFunctionLink(BunnySector_DrawWallF), asGLFunctionCall);
 
 	// NOTE These are handles = pointers, not references to value objects
 

@@ -53,6 +53,8 @@ void DoomSector_Init(DoomSector* def)
 	def->texturefloor = -1;
 	def->xscaleceiling = 1.0f;
 	def->yscaleceiling = 1.0f;
+	def->xscalefloor = 1.0f;
+	def->yscalefloor = 1.0f;
 }
 
 void DoomSegment_Init(DoomSegment* def)

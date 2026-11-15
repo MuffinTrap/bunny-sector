@@ -57,8 +57,11 @@ public:
 	int FindSubSectorV2(int currentSector, Vector2 currentPosition) override;
 
 	Vector2 GetSectorSize(int sectorIndex) override;
+	Vector2 GetSectorMinTexCoord(int sectorIndex) override;
 	Vector2 GetSectorMaxTexCoord(int sectorIndex) override;
 	Vector2 GetSectorMinPoint(int sectorIndex) override;
+	Vector2 GetSectorFloorTextureScale(int sectorIndex) override;
+	Vector2 GetSectorCeilingTextureScale(int sectorIndex) override;
 
 	int GetNeighbourOfWall(int sectorIndex, int wallIndex) override;
 

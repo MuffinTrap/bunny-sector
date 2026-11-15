@@ -313,13 +313,6 @@ bool ProcessWall( Vector2 trans1, Vector2 trans2)
 		// TODO Inline ClipWall
 
 
-
-
-
-
-
-
-
 		if (clipOk)
 		{
 			if (front1 == false)
@@ -355,56 +348,70 @@ bool ProcessWall( Vector2 trans1, Vector2 trans2)
 
 void DrawNode(DoomMap& map, Actor& player, DoomNode& node);
 
-void DrawWall3D(Vector2 left, Vector2 right, s16 picnumMiddle, s16 picnumBottom, s16 picnumTop, s8 shade, u32 linedef_flags)
+void DrawWall3D(Vector2 left, Vector2 right, DoomSidedef* sidedef, u32 linedef_flags)
 {
+	// Decide what parts of the wall need to be drawn
+	u32 wallbits = 0;
+	s32 floory = gp_SectorFloorY;;
+	s32 ceilingy = gp_SectorCeilingY;
+	s32 middleTopy;
+	s32 middleBottomy;
 
-	// TODO Cache these and submit all at once
-
-	Vector2 wallNormal = Vector2RightNormal(left, right);
 	if (gp_SectorNeighbour >= 0)
 	{
 		// Calculate top and bottom parts
-
 		// Create wall that goes down or up to adjacent sector: Note! both sectors dont need to do this. Only lower one
 
 		// if this floor height is less than adjacent: Greate wall in between: goes up
-		if (gp_SectorFloorY < gp_SectorNeighbourFloorY && picnumBottom >= 0)
+		if (gp_SectorFloorY < gp_SectorNeighbourFloorY)
 		{
-			//BunnySector_DrawWall(wall, end, floory, neighbor.floory, wall.picnum, wall.shade);
-			BunnySector_DrawWallF(left.x, left.y, right.x, right.y, wallNormal.x, wallNormal.y, gp_SectorFloorY, gp_SectorNeighbourFloorY,  picnumBottom, shade, linedef_flags);
+			floory = gp_SectorFloorY;
+			middleTopy = gp_SectorNeighbourFloorY;
+			if (sidedef->texturebottom > MATERIAL_ID_NO_MATERIAL)
+			{
+				wallbits = Flag_SetBit(wallbits, wall_bottom);
+			}
 		}
-
-
 		// Ceiling:
 		// If this ceiling is higher than adjacent: Greate wall in between: goes down
-		if (gp_SectorCeilingY > gp_SectorNeighbourCeilingY && picnumTop >= 0)
+		if (gp_SectorCeilingY > gp_SectorNeighbourCeilingY)
 		{
-			//Wall@ otherWall = BunnySector_GetWall(wall.nextwall);
-			//DrawQuad(startPoint, endPoint, wallNormal, neighbor.ceilingy, ceilingy, otherWall.picnum, otherWall.shade, 1.0f);
-			BunnySector_DrawWallF(left.x, left.y, right.x, right.y, wallNormal.x, wallNormal.y, gp_SectorNeighbourCeilingY, gp_SectorCeilingY, picnumTop, shade, linedef_flags);
+			floory = gp_SectorNeighbourCeilingY;
+			ceilingy = gp_SectorCeilingY;
+			if (sidedef->texturetop > MATERIAL_ID_NO_MATERIAL)
+			{
+				wallbits = Flag_SetBit(wallbits, wall_top);
+			}
 		}
 
-		if (picnumMiddle >= 0)
+		middleTopy = MinI(gp_SectorCeilingY, gp_SectorNeighbourCeilingY);
+		middleBottomy = MaxI(gp_SectorFloorY, gp_SectorNeighbourFloorY);
+		if (sidedef->texturemiddle > MATERIAL_ID_NO_MATERIAL)
 		{
-			// TODO Masked portal from higher floor to lower ceiling
-			BunnySector_DrawWallF(left.x, left.y, right.x, right.y,
-								  wallNormal.x, wallNormal.y, MaxI(gp_SectorFloorY, gp_SectorNeighbourFloorY),
-									MinI(gp_SectorCeilingY, gp_SectorNeighbourCeilingY),
-									picnumMiddle, shade, linedef_flags);
+			wallbits = Flag_SetBit(wallbits, wall_middle);
 		}
 	}
-	else if (picnumMiddle >= 0)
+	else
 	{
-		//BunnySector_DrawWall(wall, end, floory, ceilingy, wall.picnum, wall.shade);
-        //DrawQuad(startPoint, endPoint, wallNormal, floory, ceilingy, wall.picnum, wall.shade, 1.0f);
-		BunnySector_DrawWallF(left.x, left.y, right.x, right.y, wallNormal.x, wallNormal.y, gp_SectorFloorY, gp_SectorCeilingY, picnumMiddle, shade, linedef_flags);
+		middleTopy = gp_SectorCeilingY;
+		middleBottomy = gp_SectorFloorY;
+		if (sidedef->texturemiddle > MATERIAL_ID_NO_MATERIAL)
+		{
+			wallbits = Flag_SetBit(wallbits, wall_middle);
+		}
 	}
+
+	// TODO Cache these and submit all at once
+	BunnySector_DrawWallSegment(left, right, floory, ceilingy, middleBottomy, middleTopy, wallbits, linedef_flags, sidedef  );
 }
 
 
 void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIndex)
 {
 	//printf("-- Drawing subsector %d\n", sectorIndex);
+
+	BunnySector_StartSubSectorDrawing(); // NOTE This resets the UTiling value
+
 	Vector2 playerPos = player.position.vectorPosition;
 	float playerAngle = player.yawRad;
 
@@ -481,12 +488,15 @@ void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIn
 					continue;
 				}
 
-				DoomSidedef& sidedef = map.sidedefs[frontSide];
+				DoomSidedef* sidedef = &map.sidedefs[frontSide];
 
 
-				DoomSector& sector = map.sectors[sidedef.sector];
+				DoomSector& sector = map.sectors[sidedef->sector];
 				gp_SectorFloorY = sector.heightfloor;
 				gp_SectorCeilingY = sector.heightceiling;
+
+				// TODO Can this be moved up? Are all segments of subsector quaranteed to be on the same sector
+				BunnySector_SetDrawingLightLevel(sector.lightlevel);
 
 				gp_SectorNeighbour = backSide;
 				if (backSide >= 0)
@@ -518,7 +528,7 @@ void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIn
 
 					// NOTE FLIP_THE_Y affets this call
 					//printf("---- Draw wall 3D %.1f %.1f\n", wall2.x, wall1.x);
-					DrawWall3D(wall1, wall2, sidedef.texturemiddle, sidedef.texturebottom, sidedef.texturetop, sector.lightlevel, linedef.linedef_flags);
+					DrawWall3D(wall1, wall2, sidedef, linedef.linedef_flags);
 				}
 			}
 		}

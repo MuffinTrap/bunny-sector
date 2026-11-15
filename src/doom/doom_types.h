@@ -16,6 +16,8 @@ typedef unsigned int ChildId;
 #define DOOM_TICK_DURATION_SECONDS 0.0285714285714 // 1/35
 #define DOOM_SPEED_TO_UNITS 0.125 // 1/8
 
+#define DOOM_NO_TEXTURE "-"
+
 // Sector is used for something
 enum DoomSectorUse
 {
@@ -90,6 +92,14 @@ enum LINEDEF_FLAG // Value is the bit index
 };
 typedef enum LINEDEF_FLAG LINEDEF_FLAG;
 
+enum DoomWallPartBit
+{
+	wall_middle,
+	wall_top,
+	wall_bottom
+};
+typedef enum DoomWallPartBit DoomWallPartBit;
+
 // Identical To Vector2;
 struct DoomVertex
 {
@@ -139,6 +149,8 @@ struct DoomSector
 	u8 lightlevel;
 	float xscaleceiling; // NOTE Divide by this amount
 	float yscaleceiling;
+	float xscalefloor; // NOTE Divide by this amount
+	float yscalefloor;
 	int special;
 	int id; // Tag
 
@@ -214,6 +226,7 @@ struct DoomSubSector
 	int sector;
 	Vector2 minXZPoint;
 	Vector2 sizeXZ;
+	Vector2 minTexCoord;
 	Vector2 maxTexCoord;
 };
 typedef struct DoomSubSector DoomSubSector;

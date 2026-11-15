@@ -2,9 +2,9 @@
 
 #include <list>
 
-PolyTesselator::PolyTesselator(GLfloat* vertices, u32 verticesSize, GLushort* indices, u32 indicesSize)
+PolyTesselator::PolyTesselator(GLfloat* vertices, GLfloat* uvs, u32 verticesSize, GLushort* indices, u32 indicesSize)
 {
-	tessBuffer.Init(vertices, verticesSize, indices, indicesSize, RectF_Create(0,0, 1.0f, 1.0f));
+	tessBuffer.Init(vertices, uvs, verticesSize, indices, indicesSize, RectF_Create(0,0, 1.0f, 1.0f));
 }
 
 Tesselator_BufferIndices PolyTesselator::BeginPolygon(GLfloat normal[3], RectF uvLimits, int vertexCount)
@@ -43,7 +43,7 @@ void PolyTesselator::EndContour()
 
 }
 
-Tesselator_BufferIndices PolyTesselator::EndPolygon(Vector2 polygonSize, Vector2 polygonMinPoint, Vector2 polygonMaxUV, float unitsPerMeterUV)
+Tesselator_BufferIndices PolyTesselator::EndPolygon(Vector2 floorTextureScale, Vector2 ceilingTextureScale, float unitsPerMeterUV)
 {
 	resultPolys.clear();
 	// NOTE Flip order of active
@@ -56,10 +56,11 @@ Tesselator_BufferIndices PolyTesselator::EndPolygon(Vector2 polygonSize, Vector2
 		for (int i = 0; i < iter->GetNumPoints(); i++)
 		{
 			float x = iter->GetPoint(i).x;
-			float y= iter->GetPoint(i).y;
+			float y = iter->GetPoint(i).y;
 
-			Vector2 uv = tessBuffer.CalculateFloorOrCeilingUV(polygonSize, polygonMinPoint, polygonMaxUV, Vector2New(x, y), unitsPerMeterUV);
-			tessBuffer.BufferVertex(x, 0.0f, y, uv.x, uv.y);
+			Vector2 floor_uv = tessBuffer.CalculateFloorOrCeilingUV(floorTextureScale, Vector2New(x, y), unitsPerMeterUV);
+			Vector2 ceiling_uv = tessBuffer.CalculateFloorOrCeilingUV(ceilingTextureScale, Vector2New(x, y), unitsPerMeterUV);
+			tessBuffer.BufferVertex(x, 0.0f, y, floor_uv.x, floor_uv.y, ceiling_uv.x, ceiling_uv.y);
 			// NOTE                 X  Y     Z  because OpenGL
 		}
 	}

@@ -11,12 +11,13 @@ class PolyTesselator
 public:
 	/**
 	 * @brief Sets the buffer memory where the vertices should be written
-	 * @param vertices Address of vertices in (x,y,z),(u,v) configuration
+	 * @param vertices Address of vertices in (x,y,z) configuration
+	 * @param vertices Address of uvs in (u,v) (u,v) configuration
 	 * @param verticesSize Size of vertices in floats
 	 * @param indices Address of indices
 	 * @param indicesSize Size of indices in shorts
 	 */
-	PolyTesselator(GLfloat* vertices, u32 verticesSize, GLushort* indices, u32 indicesSize);
+	PolyTesselator(GLfloat* vertices, GLfloat* uvs, u32 verticesSize, GLushort* indices, u32 indicesSize);
 
 	/**
 	 * @brief Start a new polygon with a shared normal
@@ -51,7 +52,7 @@ public:
 	 * the polygon size
 	 * @returns The indices after the polygon was completed.
 	 */
-	Tesselator_BufferIndices EndPolygon(Vector2 polygonSize, Vector2 polygonMinPoint, Vector2 polygonMaxUV, float unitsPerMeterUV);
+	Tesselator_BufferIndices EndPolygon(Vector2 floorTextureScale, Vector2 ceilingTextureScale, float unitsPerMeterUV);
 
 	void DeInit();
 

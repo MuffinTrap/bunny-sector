@@ -60,6 +60,9 @@ static mgdl_AngelScript* angelContenxt;
 static float bunny_UnitsToMeter_horizontal = 1.0f;
 static float bunny_UnitsToMeter_vertical = 1.0f;
 
+// Sector drawing state
+static u8  Drawing_LightLevel = 255;
+
 static bool DEBUG_MENU = true;
 Menu* debugMenu;
 static bool debugMenuVisible = false;
@@ -609,9 +612,108 @@ void BunnySector_SetOpenGLUnitsToMeter(float horizontalScale, float verticalScal
 	bunny_UnitsToMeter_vertical = verticalScale;
 }
 
-void BunnySector_DrawWallF(float startx, float startz, float endx, float endz, float normalx, float normalz, s32 floory, s32 ceilingy, s16 picnum, s8 shade, u32 linedef_flags)
+void BunnySector_SetDrawingLightLevel(u8 lightLevel)
 {
-	OpenGLRender_DrawWallV(Vector2New(startx, startz), Vector2New(endx, endz), Vector2New(normalx, normalz), floory, ceilingy, picnum, shade, linedef_flags);
+	Drawing_LightLevel = lightLevel;
+}
+void BunnySector_StartSubSectorDrawing()
+{
+	// TODO
+}
+
+// SLADE draws the 1 at the top
+// unless dontpegbottom is set
+// The other rules are complicated:
+// NOTE http://www.starfighter.acornarcade.com/mysite/articles/dooma.html
+// NOTE https://doomwiki.org/wiki/Texture_alignment
+
+void BunnySector_DrawWallSegment(Vector2 start, Vector2 end, s32 floory, s32 ceilingy, s32 middle_bottomy, s32 middle_topy, u32 wallparts, u32 linedef_flags, DoomSidedef* sidedef)
+{
+	const float width = Vector2Length( Vector2Subtract(end, start));
+	if (Flag_IsBitSet(wallparts, wall_top))
+	{
+		MaterialId materialId = sidedef->texturetop;
+		if (materialId > MATERIAL_ID_NO_MATERIAL)
+		{
+			MapMaterial* material = OpenGLRender_GetMaterialForMaterialId(materialId);
+			int texture_width = material->mgdlMaterial->texture->width;
+			int texture_height = material->mgdlMaterial->texture->height;
+			// Offset can be positive or negative
+			float tex_x1 = (float)sidedef->offsetx/(float)texture_width;
+			// If the wall is 128 wide and texture is too, this should be 1.0. If texture is 64, it should be 2
+			float tex_x2 = tex_x1 + width / (float)texture_width;
+			float height = (ceilingy - middle_topy);
+			float vHeight = height / (float)texture_height;
+
+			// Default is to start at the bottom
+			float tex_top = vHeight;
+			float tex_bottom = 0.0f;
+			if (Flag_IsBitSet(linedef_flags, linedef_dontpegtop))
+			{
+				tex_top = 1.0f;
+				tex_bottom = 1.0f - vHeight;
+			}
+			OpenGLRender_DrawWallV(start, end, middle_topy, ceilingy, material, Drawing_LightLevel, Vector2New(tex_x1, tex_bottom), Vector2New(tex_x2, tex_top));
+		}
+	}
+
+	if (Flag_IsBitSet(wallparts, wall_middle))
+	{
+		MaterialId materialId = sidedef->texturemiddle;
+		if (materialId > MATERIAL_ID_NO_MATERIAL)
+		{
+			MapMaterial* material = OpenGLRender_GetMaterialForMaterialId(materialId);
+			int texture_width = material->mgdlMaterial->texture->width;
+			int texture_height = material->mgdlMaterial->texture->height;
+			// Offset can be positive or negative
+			float tex_x1 = (float)sidedef->offsetx/(float)texture_width;
+			// If the wall is 128 wide and texture is too, this should be 1.0. If texture is 64, it should be 2
+			float tex_x2 = tex_x1 + width / (float)texture_width;
+
+			float height = (middle_topy - middle_bottomy);
+			float vHeight = height / (float)texture_height;
+				// V 1.0 is at top by default
+			float tex_top = 1.0f;
+			float tex_bottom = 1.0f - vHeight;
+			if (Flag_IsBitSet(linedef_flags, linedef_dontpegbottom))
+			{
+				tex_top = vHeight;
+				tex_bottom = 0.0f;
+			}
+			OpenGLRender_DrawWallV(start, end, middle_bottomy, middle_topy, material, Drawing_LightLevel, Vector2New(tex_x1, tex_bottom), Vector2New(tex_x2, tex_top));
+		}
+	}
+	if (Flag_IsBitSet(wallparts, wall_bottom))
+	{
+		MaterialId materialId = sidedef->texturebottom;
+		if (materialId > MATERIAL_ID_NO_MATERIAL)
+		{
+			MapMaterial* material = OpenGLRender_GetMaterialForMaterialId(materialId);
+			int texture_width = material->mgdlMaterial->texture->width;
+			int texture_height = material->mgdlMaterial->texture->height;
+			// Offset can be positive or negative
+			float tex_x1 = (float)sidedef->offsetx/(float)texture_width;
+			// If the wall is 128 wide and texture is too, this should be 1.0. If texture is 64, it should be 2
+			float tex_x2 = tex_x1 + width / (float)texture_width;
+
+			float height = (middle_bottomy - floory);
+			float vHeight = height / (float)texture_height;
+			float tex_top = 1.0f;
+			float tex_bottom = 1.0f - vHeight;
+
+			if (Flag_IsBitSet(linedef_flags, linedef_dontpegbottom))
+			{
+				// Draw as if this texture had started at the highest point
+				vHeight = height / (float)texture_height;
+				float usedHeight = ceilingy - middle_bottomy;
+				// Move v from top to the start of the bottom area
+				tex_top = 1.0f - usedHeight/(float)texture_height;
+				// Bottom v is top v - bottom area height
+				tex_bottom = tex_top - vHeight;
+			}
+			OpenGLRender_DrawWallV(start, end, floory, middle_bottomy, material, Drawing_LightLevel, Vector2New(tex_x1, tex_bottom), Vector2New(tex_x2, tex_top));
+		}
+	}
 }
 
 void BunnySector_StartFloorCeilingDrawing()

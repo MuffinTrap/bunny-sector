@@ -2,6 +2,7 @@
 
 #include <mgdl.h>
 #include "doom/doom-map.h"
+#include "doom/doom_types.h"
 #include "bunny-sector-map.h"
 #include "bunny-sector-types.h"
 #include "bunny-sector-items.h"
@@ -81,7 +82,9 @@ void BunnySector_Setup3D(float viewAspect, float cameraAspect);
 void BunnySector_AlignCameraToPlayer(int playerIndex);
 
 void BunnySector_StartMapDrawing();
-void BunnySector_DrawWallF(float startx, float startz, float endx, float endz, float normalx, float normalz, s32 floory, s32 ceilingy, s16 picnum, s8 shade, u32 linedef_flags);
+void BunnySector_StartSubSectorDrawing();
+void BunnySector_SetDrawingLightLevel(u8 lightlevel);
+void BunnySector_DrawWallSegment(Vector2 start, Vector2 end, s32 floory, s32 ceilingy, s32 middle_bottomy, s32 middle_topy, u32 wallparts, u32 linedef_flags, DoomSidedef* sidedef );
 
 void BunnySector_StartFloorCeilingDrawing();
 void BunnySector_DrawSectorFloorOrCeiling(s16 sectorNumber, bool floor);

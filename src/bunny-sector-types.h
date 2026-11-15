@@ -108,7 +108,9 @@ struct MapMaterial
 typedef struct MapMaterial MapMaterial;
 
 typedef int MaterialId;
-#define INVALID_MATERIAL_ID -1
+#define MATERIAL_ID_INVALID -2 //< Id is invalid, this is an error
+#define MATERIAL_ID_NO_MATERIAL -1 //< Do not draw any material
+#define MATERIAL_ID_DEFAULT_MATERIAL 0 //< Use the default material
 
 
 struct WallInfo

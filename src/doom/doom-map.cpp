@@ -245,6 +245,17 @@ MaterialId DoomMap::GetSectorMaterial(int sectorIndex, bool floor)
 	}
 }
 
+Vector2 DoomMap::GetSectorFloorTextureScale(int sectorIndex)
+{
+	DoomSector* sector = &sectors[subsectors[sectorIndex].sector];
+	return Vector2New(sector->xscalefloor, sector->yscalefloor);
+}
+
+Vector2 DoomMap::GetSectorCeilingTextureScale(int sectorIndex)
+{
+	DoomSector* sector = &sectors[subsectors[sectorIndex].sector];
+	return Vector2New(sector->xscaleceiling, sector->yscaleceiling);
+}
 
 int DoomMap::GetWallAmountInSector(int sectorIndex)
 {
@@ -276,7 +287,11 @@ int DoomMap::FindSubSectorV2(int currentSector, Vector2 currentPosition)
 	}
 	return FindSubSector(&nodes[nodeAmount-1], currentPosition);
 }
- Vector2 DoomMap::GetSectorMaxTexCoord(int sectorIndex)
+Vector2 DoomMap::GetSectorMinTexCoord(int sectorIndex)
+{
+	return subsectors[sectorIndex].minTexCoord;
+}
+Vector2 DoomMap::GetSectorMaxTexCoord(int sectorIndex)
 {
 	return subsectors[sectorIndex].maxTexCoord;
 }

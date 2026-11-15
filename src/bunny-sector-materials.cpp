@@ -2,6 +2,7 @@
 #include <mgdl.h>
 #include "tinyxml2/tinyxml2.h"
 #include "render/opengl-render.h"
+#include "../doom/doom_types.h"
 
 #define NAME int_int_map
 #define KEY_TY int
@@ -233,6 +234,11 @@ bool BunnySector::MaterialManager::ConnectTextureDataToMaterialIndex(int doomTex
 
 MaterialId BunnySector::MaterialManager::LoadMaterialByName(zstr* name)
 {
+	if(strncmp(zstr_cstr(name), DOOM_NO_TEXTURE, 8) == 0)
+	{
+		return MATERIAL_ID_NO_MATERIAL;
+	}
+
 	// Is this Doom Texture name in our array
 	bool found= false;
 	int doomTextureNameIndex = -1;
@@ -252,7 +258,7 @@ MaterialId BunnySector::MaterialManager::LoadMaterialByName(zstr* name)
 		// Get Texture name
 		material = &mapMaterials[doomTextureNameIndex];
 		MaterialId existing = OpenGLRender_GetMapMaterialId(material);
-		if (existing != INVALID_MATERIAL_ID)
+		if (existing > MATERIAL_ID_DEFAULT_MATERIAL)
 		{
 			return existing;
 		}
@@ -287,7 +293,9 @@ MaterialId BunnySector::MaterialManager::LoadMaterialByName(zstr* name)
 		Log_ErrorF("Doom Material name '%s' has no material definition ", zstr_cstr(name));
 	}
 
-	return INVALID_MATERIAL_ID;
+	// NOTE Return default material because this should be something
+	// but the file was not found. This makes it easier to notice it in the map
+	return MATERIAL_ID_DEFAULT_MATERIAL;
 }
 
 

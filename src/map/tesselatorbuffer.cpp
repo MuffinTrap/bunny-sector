@@ -1,18 +1,19 @@
 #include <mgdl.h>
 #include "tesselatorbuffer.h"
 
-void TesselatorBuffer::Init(GLfloat* vertices, u32 verticesSize, GLushort* indices, u32 indicesSize, RectF uvLimits)
+void TesselatorBuffer::Init(GLfloat* vertices, GLfloat* uvs, u32 verticesSize, GLushort* indices, u32 indicesSize, RectF uvLimits)
 {
 
 	vertexBuffer = vertices;
 	indexBuffer = indices;
+    uvBuffer = uvs;
 	vertexBufferSize = verticesSize;
 	indexBufferSize = indicesSize;
     activeUVLimits = uvLimits;
 
     vertexBufferVertexIndex = 0;
     indexBufferIndex = 0;
-    mgdl_assert_print(indexBuffer != nullptr && vertexBuffer != nullptr, "Tesselator received null pointers for buffer addresses");
+    mgdl_assert_print(indexBuffer != nullptr && vertexBuffer != nullptr && uvBuffer != nullptr, "Tesselator received null pointers for buffer addresses");
 }
 
 u32 TesselatorBuffer::GetIndexIndex()
@@ -26,7 +27,7 @@ u32 TesselatorBuffer::GetVertexIndex()
 
 bool TesselatorBuffer::IsValid()
 {
-    mgdl_assert_print(indexBuffer != nullptr && vertexBuffer != nullptr, "Tesselator has no buffers set, cannot start polygon");
+    mgdl_assert_print(indexBuffer != nullptr && vertexBuffer != nullptr && uvBuffer != nullptr, "Tesselator has no buffers set, cannot start polygon");
 	return true;
 }
 
@@ -36,7 +37,7 @@ bool TesselatorBuffer::IsValid()
 /**
  * @brief Put a vertex in the output buffer and set the indice of it in index buffer
  */
-void TesselatorBuffer::BufferVertex(const float x, const float y, const float z, const float u, const float v)
+void TesselatorBuffer::BufferVertex(const float x, const float y, const float z, const float flooru, const float floorv, const float ceilingu, const float ceilingv)
 {
 #ifdef TESS_DEBUG
     Log_InfoF("Buffer vertex got C(%.2f %.2f, %.2f), TX(%.2f, %.2f)\n", x, y, z, u, v);
@@ -48,7 +49,8 @@ void TesselatorBuffer::BufferVertex(const float x, const float y, const float z,
     GLushort index = 0;
     // Incoming vertex
     Vector2 V = Vector2New(x,z);
-    Vector2 TX = Vector2New(u,v);
+    Vector2 floor_TX = Vector2New(flooru,floorv);
+    Vector2 ceiling_TX = Vector2New(ceilingu,ceilingv);
     for (int i = 0; i < vertexBufferVertexIndex; i++)
     {
         GLfloat* vertex = &vertexBuffer[i * VERTEX_BUFFER_VERTEX_SIZE];
@@ -59,7 +61,7 @@ void TesselatorBuffer::BufferVertex(const float x, const float y, const float z,
         if (d < tolerance)
         {
             Vector2 exTx = Vector2New(vertex[3], vertex[4]);
-            float dtx = Vector2Length( Vector2Subtract(exTx, TX));
+            float dtx = Vector2Length( Vector2Subtract(exTx, floor_TX));
             if (dtx < uvTolerance)
             {
 #               ifdef TESS_DEBUG
@@ -93,9 +95,12 @@ void TesselatorBuffer::BufferVertex(const float x, const float y, const float z,
         vertex[1] = y;
         vertex[2] = z;
 
+        GLfloat* uv = &uvBuffer[vertexBufferVertexIndex * UV_BUFFER_UV_SIZE];
         // TODO calculate these later?
-        vertex[3] = activeUVLimits.x + u * activeUVLimits.w;
-        vertex[4] = activeUVLimits.y + v * activeUVLimits.h;
+        uv[0] = activeUVLimits.x + flooru * activeUVLimits.w;
+        uv[1] = activeUVLimits.y + floorv * activeUVLimits.h;
+        uv[2] = activeUVLimits.x + ceilingu * activeUVLimits.w;
+        uv[3] = activeUVLimits.y + ceilingv * activeUVLimits.h;
 
 
         if (indexBufferIndex < indexBufferSize)
@@ -114,15 +119,13 @@ void TesselatorBuffer::BufferVertex(const float x, const float y, const float z,
 
 /*
  * @brief Calculate the uv coordinates of a floor or ceiling vertex in a sector
+ * @param textureScale The uv is multiplied by this.
  */
-Vector2 TesselatorBuffer::CalculateFloorOrCeilingUV(Vector2 size, Vector2 minPoint, Vector2 maxTexCoord, Vector2 vertex, float unitsPerMeterForUV)
+Vector2 TesselatorBuffer::CalculateFloorOrCeilingUV(Vector2 textureScale, Vector2 vertex, float unitsPerMeterForUV)
 {
-    float xrange = size.x;
-    float zrange = size.y;
-    float xdiff = vertex.x - minPoint.x;
-    float zdiff = vertex.y - minPoint.y;
-    // NOTE The texture will repeat like crazy because these are duke units
-    float tx = xdiff/xrange * maxTexCoord.x;
-    float tz = zdiff/zrange * maxTexCoord.y;
-    return Vector2New(tx/unitsPerMeterForUV, tz/unitsPerMeterForUV);
+    //return Vector2New((minTexCoord.x + tx)/unitsPerMeterForUV, (minTexCoord.y + tz)/unitsPerMeterForUV);
+
+    // The position is the UV directly
+    // In DOOM the the floor and ceiling textures are treated as 64x64
+    return Vector2New((vertex.x*textureScale.x)/unitsPerMeterForUV, (vertex.y*textureScale.y)/unitsPerMeterForUV);
 }

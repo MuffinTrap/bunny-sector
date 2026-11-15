@@ -162,10 +162,20 @@ static void ActivateVertexBuffer()
 /**
  * @brief Sets OpenGL to draw from floorbuffer at given index
  */
-static void ActivateFloorBuffer(u32 index, const GLfloat* floorBuffer)
+static void ActivateFloorOrCeilingBuffer(u32 index, const GLfloat* floorBuffer, const GLfloat* uvBuffer, bool floor)
 {
-    glVertexPointer(3, GL_FLOAT, sizeof(float) * 5, &floorBuffer[index]);
-    glTexCoordPointer(2, GL_FLOAT, sizeof(float) * 5, &floorBuffer[index + 3]);
+    glVertexPointer(3, GL_FLOAT, sizeof(float) * VERTEX_BUFFER_VERTEX_SIZE, &floorBuffer[index]);
+    int uvStartOffset = 0;
+    if (floor)
+    {
+        uvStartOffset = 0;
+    }
+    else
+    {
+        uvStartOffset = 2;
+    }
+    // NOTE Stride is 4 because  floor uv, ceiling uv, floor uv etc...
+    glTexCoordPointer(2, GL_FLOAT, sizeof(float) * UV_BUFFER_UV_SIZE, &uvBuffer[index + uvStartOffset]);
 }
 
 MapMaterial* OpenGLRender_GetMaterialForMaterialId(MaterialId picnum)
@@ -484,7 +494,7 @@ MaterialId OpenGLRender_RegisterTexture(Texture* texture)
         addMaterial->diffuseColor[2] = 1.0f;
         addMaterial->diffuseColor[3] = 1.0f;
         MaterialId mi = OpenGLRender_RegisterMaterial(addMaterial, Material_Texture);
-        if (mi == INVALID_MATERIAL_ID)
+        if (mi == MATERIAL_ID_INVALID)
         {
             Material_Free(addMaterial);
         }
@@ -492,7 +502,7 @@ MaterialId OpenGLRender_RegisterTexture(Texture* texture)
     }
     else
     {
-        return INVALID_MATERIAL_ID;
+        return MATERIAL_ID_INVALID;
     }
 }
 
@@ -520,7 +530,7 @@ MaterialId OpenGLRender_RegisterMapMaterial(MapMaterial* material)
         SetWrap(material->mgdlMaterial->texture->textureId);
         return storedId;
     }
-    return INVALID_MATERIAL_ID;
+    return MATERIAL_ID_INVALID;
 }
 
 MaterialId OpenGLRender_GetMapMaterialId(MapMaterial* material)
@@ -532,40 +542,13 @@ MaterialId OpenGLRender_GetMapMaterialId(MapMaterial* material)
             return MaterialId(i);
         }
     }
-    return INVALID_MATERIAL_ID;
+    return MATERIAL_ID_INVALID;
 }
 
 /** TODO remove settings3D. Scale should be set globally already
  */
-void DrawQuad(Vector2 start, Vector2 end, const Vector2 normalXZ, s32 floorY, s32 ceilingY, s16 picnum, u8 brightnessOffset, u32 linedef_flags)
+void DrawQuad(Vector2 start, Vector2 end, const Vector2 normalXZ, float bottomY, float topY, MapMaterial* material, u8 brightnessOffset, Vector2 bottomLeftUV, Vector2 topRightUV)
 {
-    // Keep texture aspect 1:1 unless told otherwise
-    float width = Vector2Length( Vector2Subtract(end, start));
-    float height = (ceilingY - floorY);
-
-    MapMaterial* material = OpenGLRender_GetMaterialForMaterialId(picnum);
-
-    //float aspect = width/height;
-    float tex_x1 = 0.0f;
-
-    // If the wall is 128 wide and texture is too, this should be 1.0. If texture is 64, it should be 2
-    float tex_x2 = width / (float)material->mgdlMaterial->texture->width;
-
-    // SLADE draws the 1 at the top
-    // unless dontpegbottom is set
-    float vHeight = height / (float)material->mgdlMaterial->texture->height;
-    float tex_bottom = 0.0f;
-    float tex_top = 1.0f;
-    if (Flag_IsBitSet(linedef_flags, linedef_dontpegbottom))
-    {
-        tex_bottom = 0.0f;
-        tex_top = vHeight;
-    }
-    else
-    {
-        tex_bottom = 1.0f - vHeight;
-        tex_top = 1.0f;
-    }
     Vector3 normal = Vector3New(normalXZ.x, 0.0f, normalXZ.y);
 
     ActivateVertexBuffer();
@@ -573,19 +556,21 @@ void DrawQuad(Vector2 start, Vector2 end, const Vector2 normalXZ, s32 floorY, s3
     BeginVertexBufferPolygon(normal, BrightnessToColor(brightnessOffset));
 
         // Build Triangles for wall
-        BufferVertex(start.x, (float)floorY, start.y, tex_x1, tex_bottom); // 0
-        BufferVertex(end.x, (float)floorY, end.y, tex_x2, tex_bottom);
-        BufferVertex(end.x, (float)ceilingY, end.y, tex_x2, tex_top);
-        BufferVertex(start.x, (float)ceilingY, start.y, tex_x1, tex_top);
+        BufferVertex(start.x, bottomY, start.y, bottomLeftUV.x, bottomLeftUV.y); // 0
+        BufferVertex(end.x, bottomY, end.y, topRightUV.x, bottomLeftUV.y);
+        BufferVertex(end.x, topY, end.y, topRightUV.x, topRightUV.y);
+        BufferVertex(start.x, topY, start.y, bottomLeftUV.x, topRightUV.y);
 
     DrawVertexBufferWithMaterial(material, normal);
 
 }
 
-void OpenGLRender_DrawWallV(Vector2 start, Vector2 end, Vector2 normalXZ, s32 floorY, s32 ceilingY,  s16 picnum, u8 lightlevel, u32 linedef_flags)
+void OpenGLRender_DrawWallV(Vector2 start, Vector2 end, s32 floorY, s32 ceilingY, MapMaterial* material, u8 lightlevel, Vector2 startFloorUV, Vector2 endCeilingUV)
 {
+	Vector2 wallNormal = Vector2RightNormal(start, end);
     // printf("DrawVallV %.2f %.2f -> %.2f %.2f, f : %d c: %d\n", start.x, start.y, end.x, end.y, floorY, ceilingY);
-    DrawQuad(start, end, normalXZ, floorY, ceilingY, picnum, lightlevel, linedef_flags);
+    // Calculate offsets and pegs here
+    DrawQuad(start, end, wallNormal, floorY, ceilingY, material, lightlevel, startFloorUV, endCeilingUV);
 }
 
 void OpenGLRender_DrawFloorOrCeiling(BunnySector_Map* map, int sectorIndex, u8 shade, float ycoord, MaterialId materialId, bool floor)
@@ -634,7 +619,7 @@ void OpenGLRender_DrawFloorOrCeiling(BunnySector_Map* map, int sectorIndex, u8 s
 
         //Log_InfoF("Draw %d count vertices\n", count);
         // Set element pointers to floor buffer
-        ActivateFloorBuffer(0, floorData->floorBuffer);
+        ActivateFloorOrCeilingBuffer(0, floorData->floorBuffer, floorData->uvBuffer, floor);
         DrawFloorBufferWithMaterial(material, normal, floorData, indices);
 
         // Reset face culling
@@ -692,6 +677,7 @@ void OpenGLRender_DrawSprite(Vector3 position, float width, float height, float 
         Vector3 toRight = Vector3Scale(spriteRight, width/2);
 
     // These are from player's point of view
+        // TODO Precalcuate these and use glTranslatef
         Vector3 bottomRight, bottomLeft, topLeft, topRight;
         if (alignment == Sprite_FLOOR)
         {
@@ -800,6 +786,10 @@ static void StartCountingFloorBufferSize(BunnySector_Map* map)
     {
         floorData->floorBuffer = (GLfloat*)mgdl_AllocateGraphicsMemory(wallAmount * floorData->FLOOR_BUFFER_VERTEX_SIZE * sizeof(GLfloat));
     }
+    if (floorData->uvBuffer == nullptr)
+    {
+        floorData->uvBuffer = (GLfloat*)mgdl_AllocateGraphicsMemory(wallAmount * floorData->FLOOR_BUFFER_UV_SIZE * sizeof(GLfloat));
+    }
 
     static const int wallsToIndicesMultiplier = 3;
     if (floorData->floorIndexBuffer == nullptr)
@@ -812,7 +802,7 @@ static void StartCountingFloorBufferSize(BunnySector_Map* map)
 
     // Start tesselator and send buffer adresses
 
-        polytess = new PolyTesselator(floorData->floorBuffer, floorData->floorBufferSizeVertices, floorData->floorIndexBuffer, floorData->floorIndexBufferSize);
+        polytess = new PolyTesselator(floorData->floorBuffer, floorData->uvBuffer, floorData->floorBufferSizeVertices, floorData->floorIndexBuffer, floorData->floorIndexBufferSize);
 }
 
 static void TesselateFloor(BunnySector_Map* map, u16 sectorIndex, float unitsPerMeterForUV)
@@ -820,11 +810,16 @@ static void TesselateFloor(BunnySector_Map* map, u16 sectorIndex, float unitsPer
     int sectorWallNum = map->GetWallAmountInSector(sectorIndex);
     int sectorFirstWallIndex = map->GetSectorFirstWallIndex(sectorIndex);
     Vector2 sectorSize = map->GetSectorSize(sectorIndex);
+    Vector2 sectorMinTexCoord = map->GetSectorMinTexCoord(sectorIndex);
     Vector2 sectorMaxTexCoord = map->GetSectorMaxTexCoord(sectorIndex);
     Vector2 sectorMinPoint = map->GetSectorMinPoint(sectorIndex);
+    // NOTE TODO Floor and ceiling can have different scales
+    Vector2 sectorFloorScale = map->GetSectorFloorTextureScale(sectorIndex);
+    Vector2 sectorCeilingScale = map->GetSectorCeilingTextureScale(sectorIndex);
     // Set translation offset, normal and color for the whole polygon
     RectF uvOffset = zeroOffset;
     Tesselator_BufferIndices indicesBefore;
+    // MapMaterial* material = OpenGLRender_GetMaterialForMaterialId(map->GetSectorMaterial(sectorIndex, true));
     indicesBefore = polytess->BeginPolygon(floorNormal, uvOffset, sectorWallNum);
 
     GLfloat vertex[3];
@@ -845,7 +840,8 @@ static void TesselateFloor(BunnySector_Map* map, u16 sectorIndex, float unitsPer
             vertex[1] = 0.0f;
             vertex[2] = w.y;
             // TODO The parameters are always same except for w
-            calculatedUV = TesselatorBuffer::CalculateFloorOrCeilingUV(sectorSize, sectorMinPoint, sectorMaxTexCoord, w, unitsPerMeterForUV);
+            Vector2 textureScale = Vector2New(1,1);
+            calculatedUV = TesselatorBuffer::CalculateFloorOrCeilingUV(textureScale, w, unitsPerMeterForUV);
             uv[0] = calculatedUV.x;
             uv[1] = calculatedUV.y;
 
@@ -856,7 +852,7 @@ static void TesselateFloor(BunnySector_Map* map, u16 sectorIndex, float unitsPer
 
 
     Tesselator_BufferIndices indicesAfter;
-        indicesAfter = polytess->EndPolygon(sectorSize, sectorMinPoint, sectorMaxTexCoord, unitsPerMeterForUV);
+    indicesAfter = polytess->EndPolygon(sectorFloorScale, sectorCeilingScale, unitsPerMeterForUV);
 
     MapFloorVertexData* floorData = &map->floorVertexData;
     MapFloorVertexData_AddPolygon(floorData, sectorIndex, indicesBefore, indicesAfter);
@@ -913,6 +909,7 @@ void OpenGLRender_StartDrawingFloorsFromBuffer(BunnySector_Map* map)
     const MapFloorVertexData* floorData = &map->floorVertexData;
     mgdl_CacheFlushRange(floorData->floorBuffer, floorData->floorBufferSizeVertices * floorData->FLOOR_BUFFER_VERTEX_SIZE * sizeof(GLfloat));
     mgdl_CacheFlushRange(floorData->floorIndexBuffer, floorData->floorIndexBufferSize * sizeof(GLushort));
+
 }
 
 // //////////////////////////////

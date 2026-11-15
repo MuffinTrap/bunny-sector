@@ -78,6 +78,8 @@ static DoomMap* map;
 // Sector properties
 #define XSCALECEILING "xscaleceiling"
 #define YSCALECEILING "yscaleceiling"
+#define XSCALEFLOOR "xscalefloor"
+#define YSCALEFLOOR "yscalefloor"
 
 struct SectorCounter
 {
@@ -476,6 +478,14 @@ static void read_sector(BinaryReader& reader) {
 			{
 				t->yscaleceiling = reader.ReadLineFloat();
 			}
+			else if (reader.LineStartsWith(XSCALEFLOOR))
+			{
+				t->xscalefloor = reader.ReadLineFloat();
+			}
+			else if (reader.LineStartsWith(YSCALEFLOOR))
+			{
+				t->yscalefloor = reader.ReadLineFloat();
+			}
 			else if (reader.LineStartsWith(SPECIAL))
 			{
 				t->special = reader.ReadLineInt();
@@ -805,8 +815,11 @@ static void CalculateGameplayInfo(DoomMap* map){
 		DoomSubSector* subs = &map->subsectors[si];
         subs->minXZPoint = minp;
         subs->sizeXZ = Vector2Subtract(maxp, minp);
-        subs->maxTexCoord.x = aspect * height;
-        subs->maxTexCoord.y = 1.0 * height;
+
+		subs->minTexCoord.x = minp.x; // NOTE Always on 64 grid
+		subs->minTexCoord.y = minp.y; // NOTE Always on 64 grid
+        subs->maxTexCoord.x = subs->minTexCoord.x + (aspect * height);
+        subs->maxTexCoord.y = subs->minTexCoord.y + (1.0 * height);
 		DoomSector* sector = &map->sectors[subs->sector];
         if (sector->heightfloor < map->lowY)
         {

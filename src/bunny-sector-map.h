@@ -12,8 +12,10 @@ struct MapFloorVertexData
 {
     // Store floor vertices of each sector to buffer
     // This buffer needs to hold all the vertices of every floor
-    GLfloat* floorBuffer = nullptr; // All vertices of all floors: 3 position 2 uv
-    static const u16 FLOOR_BUFFER_VERTEX_SIZE = 5; ///< How many floats per vertex
+    GLfloat* floorBuffer = nullptr; // All vertices of all floors: 3 position
+    GLfloat* uvBuffer = nullptr; // 2 uv + 2uv
+    static const u16 FLOOR_BUFFER_VERTEX_SIZE = 3; ///< How many floats per vertex
+    static const u16 FLOOR_BUFFER_UV_SIZE = 4; ///< How many floats per vertex
     u16 floorBufferSizeVertices = 0;
 
     GLushort* floorIndexBuffer = nullptr; // All indices of all floors
@@ -46,8 +48,11 @@ public:
 	virtual Vector2 GetWallVertexInSector(int sectorIndex, int wallIndex) = 0;
 
 	virtual Vector2 GetSectorSize(int sectorIndex) = 0;
+	virtual Vector2 GetSectorMinTexCoord(int sectorIndex) = 0;
 	virtual Vector2 GetSectorMaxTexCoord(int sectorIndex) = 0;
 	virtual Vector2 GetSectorMinPoint(int sectorIndex) = 0;
+	virtual Vector2 GetSectorFloorTextureScale(int sectorIndex) = 0;
+	virtual Vector2 GetSectorCeilingTextureScale(int sectorIndex) = 0;
 
 	virtual int GetSectorFirstWallIndex(int sectorIndex) = 0;
 	virtual void SetActorToStart(Actor* actor) = 0;

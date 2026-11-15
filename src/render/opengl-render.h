@@ -47,7 +47,8 @@ void OpenGLRender_SetShellGrass(ShellGrass* grass);
  */
 void OpenGLRender_StartDrawingPolygons();
 
-	void OpenGLRender_DrawWallV(Vector2 start, Vector2 end, Vector2 normalXZ, s32 floorY, s32 ceilingY, s16 picnum,u8 lightlevel, u32 linedef_flags);
+
+	void OpenGLRender_DrawWallV(Vector2 start, Vector2 end, s32 floorY, s32 ceilingY, MapMaterial* material, u8 lightlevel, Vector2 startFloorUV, Vector2 endCeilingUV);
 
 	void OpenGLRender_DrawActors(BunnySector_Map* map, Vector2 cameraPosition);
 	void OpenGLRender_DrawSprite(Vector3 position, float width, float height, float spriteAngle, Vector2 playerPosition, SpriteAlignment alignment, SpritePivot pivot, s16 picnum, u8 lightlevel)
