@@ -352,10 +352,11 @@ void DrawWall3D(Vector2 left, Vector2 right, DoomSidedef* sidedef, u32 linedef_f
 {
 	// Decide what parts of the wall need to be drawn
 	u32 wallbits = 0;
-	s32 floory = gp_SectorFloorY;;
+	s32 floory = gp_SectorFloorY;
 	s32 ceilingy = gp_SectorCeilingY;
-	s32 middleTopy;
-	s32 middleBottomy;
+	// Where is the middle section: by default it is the whole wall
+	s32 middleTopy = ceilingy;
+	s32 middleBottomy = floory;
 
 	if (gp_SectorNeighbour >= 0)
 	{
@@ -365,8 +366,8 @@ void DrawWall3D(Vector2 left, Vector2 right, DoomSidedef* sidedef, u32 linedef_f
 		// if this floor height is less than adjacent: Greate wall in between: goes up
 		if (gp_SectorFloorY < gp_SectorNeighbourFloorY)
 		{
-			floory = gp_SectorFloorY;
-			middleTopy = gp_SectorNeighbourFloorY;
+			// Raise the middle bottom
+			middleBottomy = gp_SectorNeighbourFloorY;
 			if (sidedef->texturebottom > MATERIAL_ID_NO_MATERIAL)
 			{
 				wallbits = Flag_SetBit(wallbits, wall_bottom);
@@ -376,16 +377,16 @@ void DrawWall3D(Vector2 left, Vector2 right, DoomSidedef* sidedef, u32 linedef_f
 		// If this ceiling is higher than adjacent: Greate wall in between: goes down
 		if (gp_SectorCeilingY > gp_SectorNeighbourCeilingY)
 		{
-			floory = gp_SectorNeighbourCeilingY;
-			ceilingy = gp_SectorCeilingY;
+			// Bring middle top down
+			middleTopy = gp_SectorNeighbourCeilingY;
 			if (sidedef->texturetop > MATERIAL_ID_NO_MATERIAL)
 			{
 				wallbits = Flag_SetBit(wallbits, wall_top);
 			}
 		}
 
-		middleTopy = MinI(gp_SectorCeilingY, gp_SectorNeighbourCeilingY);
-		middleBottomy = MaxI(gp_SectorFloorY, gp_SectorNeighbourFloorY);
+		//middleTopy = MinI(gp_SectorCeilingY, gp_SectorNeighbourCeilingY);
+		//middleBottomy = MaxI(gp_SectorFloorY, gp_SectorNeighbourFloorY);
 		if (sidedef->texturemiddle > MATERIAL_ID_NO_MATERIAL)
 		{
 			wallbits = Flag_SetBit(wallbits, wall_middle);
@@ -450,19 +451,18 @@ void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIn
 		// Check if wall is facing away
 		// NOTE Portals can be either way around and these checks don't work
 		DoomLinedef& linedef = map.linedefs[seg.linedef];
-		bool isPortal = seg.neighbourSector >= 0; // NOTE 0 is valid subsector number
-		if (isPortal || SeesSide(trans1, trans2)) // NOTE FLIP_THE_Y affets this check
+		if (SeesSide(trans1, trans2)) // NOTE FLIP_THE_Y affets this check
 		{
 			// NOTE FLIP_THE_Y affets this call
 			bool draw = ProcessWall(trans1, trans2);
-			if (draw || isPortal)
+			if (draw)
 			{
 				//printf("----  Segment %d After ProcessWall AX %d BX %d\n", i, gp_CanvasAx, gp_CanvasBx);
 			}
 
 			// ProcessWall writes gb_CanvasAx and gb_CanvasBx
 
-			if ((isPortal || draw) && gp_CanvasBx > DRAW_LIMIT_LEFT_CANVAS && gp_CanvasAx < DRAW_LIMIT_RIGHT_CANVAS)
+			if (draw && gp_CanvasBx > DRAW_LIMIT_LEFT_CANVAS && gp_CanvasAx < DRAW_LIMIT_RIGHT_CANVAS)
 			{
 				// Which side are we on of the linedef
 				// NOTE FLIPPED DANGER
@@ -490,7 +490,6 @@ void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIn
 
 				DoomSidedef* sidedef = &map.sidedefs[frontSide];
 
-
 				DoomSector& sector = map.sectors[sidedef->sector];
 				gp_SectorFloorY = sector.heightfloor;
 				gp_SectorCeilingY = sector.heightceiling;
@@ -498,13 +497,20 @@ void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIn
 				// TODO Can this be moved up? Are all segments of subsector quaranteed to be on the same sector
 				BunnySector_SetDrawingLightLevel(sector.lightlevel);
 
-				gp_SectorNeighbour = backSide;
-				if (backSide >= 0)
+
+				bool isPortal = seg.neighbourSector >= 0; // NOTE 0 is valid subsector number
+				if (seg.neighbourSector >= 0)
 				{
-					DoomSidedef& back_sidedef = map.sidedefs[backSide];
-					DoomSector& back_sector = map.sectors[back_sidedef.sector];
+					gp_SectorNeighbour = seg.neighbourSector;
+					DoomSector& back_sector = map.sectors[seg.neighbourSector];
 					gp_SectorNeighbourCeilingY = back_sector.heightceiling;
 					gp_SectorNeighbourFloorY = back_sector.heightfloor;
+				}
+				else
+				{
+					gp_SectorNeighbour = -1;
+					gp_SectorNeighbourCeilingY = gp_SectorCeilingY;
+					gp_SectorNeighbourFloorY = gp_SectorFloorY;
 				}
 
 				// Occlusion test and book keeping
@@ -518,12 +524,12 @@ void DrawSubSector(DoomMap& map, Actor& player, DoomSubSector& sub, int sectorIn
 						if (gp_SectorNeighbourFloorY >= gp_SectorNeighbourCeilingY - 0.1f) // Check if a door is closed
 						{
 							//printf("---- Closed door X\n");
-							PushBlockSegment(gp_CanvasAx, gp_CanvasBx, isPortal);
+							PushBlockSegment(gp_CanvasAx, gp_CanvasBx, isPortal, gp_SectorNeighbourCeilingY-gp_SectorNeighbourFloorY);
 						}
 					}
 					else
 					{
-						PushBlockSegment(gp_CanvasAx, gp_CanvasBx, isPortal);
+						PushBlockSegment(gp_CanvasAx, gp_CanvasBx, isPortal, 0);
 					}
 
 					// NOTE FLIP_THE_Y affets this call
@@ -561,7 +567,14 @@ void DrawNodeChild(DoomMap& map, Actor& player, ChildId id)
 		int sectorId = id & 0x7fffffff;
 		DrawSubSector(map, player, *sub, sectorId);
 		DrawnSubSectors[subSectorDrawCount] = sectorId;
-		subSectorDrawCount += 1;
+		if (subSectorDrawCount + 1 < MAX_SUBSECTORS_DRAWN)
+		{
+			subSectorDrawCount += 1;
+		}
+		else
+		{
+			Log_ErrorF("Cannot draw that many subsectors");
+		}
 	}
 }
 
@@ -703,7 +716,7 @@ void RenderDoomMap(DoomMap* map)
 
 	// Draw Skybox gradient
 
-Actor* player = BunnySector_GetPlayerActor(0);
+	Actor* player = BunnySector_GetPlayerActor(0);
 	DoomNode* root = map->GetRootNode();
 	DrawNode(*map, *player, *root);
 
@@ -716,6 +729,13 @@ Actor* player = BunnySector_GetPlayerActor(0);
 		BunnySector_DrawSectorFloorOrCeiling(DrawnSubSectors[i], false);
 	}
 
+
+
 //	printf("---- END FRAME -----\n");
+}
+
+int GetSubSectorDrawCount()
+{
+	return subSectorDrawCount;
 }
 

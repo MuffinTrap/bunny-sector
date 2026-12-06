@@ -1,4 +1,4 @@
-#if defined(STUPID_WINDOWS)
+//#if defined(STUPID_WINDOWS)
 
 
 bool RENDER_TOPDOWN = false;
@@ -38,7 +38,7 @@ public:
 	}
 }
 
-const int PushAmount = 12;
+const int PushAmount = 24;
 SegmentPush[] PushedSegments(PushAmount);
 int pushCount = 0;
 
@@ -154,7 +154,6 @@ void PushWallSegment(int startx, int endx, bool isPortal)
 	}
 	if (pushCount < PushAmount)
 	{
-
 		if (DEBUG_LOG)
 		{
 			mgdl_LogTextInt("Push debug ", pushCount);
@@ -844,7 +843,7 @@ void DrawSubSector(DoomMap@ map, Actor@ player, DoomSubSector@ sub, int sectorIn
 					{
 						// NOTE FLIP_THE_Y affets this call
 						if (DEBUG_LOG) { mgdl_LogText("Draw 3D wall");}
-						DrawWall3D(wall2, wall1, sidedef.texturemiddle, sidedef.texturebottom, sidedef.texturetop, sector.lightlevel);
+						//DrawWall3D(wall2, wall1, sidedef.texturemiddle, sidedef.texturebottom, sidedef.texturetop, sector.lightlevel);
 					}
 				}
 			}
@@ -1111,4 +1110,4 @@ void RenderDoomMap(DoomMap@ map)
 	}
 }
 
-#endif
+//#endif

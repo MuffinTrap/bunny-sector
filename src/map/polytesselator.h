@@ -12,8 +12,8 @@ public:
 	/**
 	 * @brief Sets the buffer memory where the vertices should be written
 	 * @param vertices Address of vertices in (x,y,z) configuration
-	 * @param vertices Address of uvs in (u,v) (u,v) configuration
-	 * @param verticesSize Size of vertices in floats
+	 * @param vertices Address of uvs in floor(u,v) ceiling(u,v) configuration
+	 * @param verticesSize Size of vertices in vertices
 	 * @param indices Address of indices
 	 * @param indicesSize Size of indices in shorts
 	 */
@@ -39,7 +39,7 @@ public:
 	 * @param vertex X, Y, Z
 	 * @param uv U and V
 	 */
-	void AddVertexToPoly(GLfloat vertex[3], GLfloat uv[2]);
+	void AddVertexToPoly(GLfloat vertex[3]);
 
 	/**
 	 * @brief End a contour in polygon

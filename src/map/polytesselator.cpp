@@ -31,7 +31,7 @@ void PolyTesselator::BeginContour(Tesselator_ContourType ctype)
 	activePoly.SetHole(ctype == contour_hole);
 }
 
-void PolyTesselator::AddVertexToPoly(GLfloat vertex[3], GLfloat uv[2])
+void PolyTesselator::AddVertexToPoly(GLfloat vertex[3])
 {
 	activePoly[activePolyVertexIndex].x = vertex[0];
 	activePoly[activePolyVertexIndex].y = vertex[2]; // NOTE This is OpenGL so floor is x-z
@@ -46,8 +46,6 @@ void PolyTesselator::EndContour()
 Tesselator_BufferIndices PolyTesselator::EndPolygon(Vector2 floorTextureScale, Vector2 ceilingTextureScale, float unitsPerMeterUV)
 {
 	resultPolys.clear();
-	// NOTE Flip order of active
-	//activePoly.Invert();
 	partitionObject.Triangulate_OPT(&activePoly, &resultPolys);
 	// Write results to buffer
 	std::list<TPPLPoly>::iterator iter;

@@ -1,4 +1,4 @@
-#if defined(STUPID_WINDOWS)
+//#if defined(STUPID_WINDOWS)
 #include "mgdl.angel"
 #include "raymath.angel"
 #include "render_utils.cpp"
@@ -20,6 +20,7 @@ void angelscript_init()
 	BunnySector_SetAfterCollisionCallback(angelscript_after_collision);
 	BunnySector_SetRenderingCallback(angelscript_render);
 
+	mgdl_LogText("Angel Init\n");
 	// Match 2D render to OpenGL render
 	//RenderInit(BunnySector_GetOpenGLCameraVerticalFOVDeg());
 }
@@ -139,6 +140,15 @@ void angelscript_render()
 	{
 		DEBUG_LOG = true;
 	}
+	if (mgdl_IsButtonDown(0, Button1))
+	{
+		//adjustFov(deltatime);
+		DEBUG_DRAW = true;
+	}
+	if (mgdl_IsButtonDown(0, Button2))
+	{
+		RENDER_2D_WALLS = true;
+	}
 
 	StartFrame();
 
@@ -151,8 +161,8 @@ void angelscript_render()
 			RenderDoomMapLines(BunnySector_GetDoomMap());
 		}
 
-		//RenderMiniMapDoom(BunnySector_GetDoomMap());
-		//angelscript_render_player_info();
+		RenderMiniMapDoom(BunnySector_GetDoomMap());
+		angelscript_render_player_info();
 	}
 
 	//DrawDebugs();
@@ -164,14 +174,10 @@ void angelscript_render()
 
 void angelscript_frame(float deltatime)
 {
-	if (mgdl_IsButtonDown(0, Button2))
-	{
-		RENDER_2D_WALLS = true;
-	}
 	if (mgdl_IsButtonDown(0, Button1))
 	{
-		adjustFov(deltatime);
-	//	DEBUG_DRAW = true;
+		//adjustFov(deltatime);
+		DEBUG_DRAW = true;
 	}
 	else
 	{
@@ -180,4 +186,4 @@ void angelscript_frame(float deltatime)
 
 	// Check game state
 }
-#endif
+//#endif

@@ -784,11 +784,11 @@ static void StartCountingFloorBufferSize(BunnySector_Map* map)
 
     if (floorData->floorBuffer == nullptr)
     {
-        floorData->floorBuffer = (GLfloat*)mgdl_AllocateGraphicsMemory(wallAmount * floorData->FLOOR_BUFFER_VERTEX_SIZE * sizeof(GLfloat));
+        floorData->floorBuffer = (GLfloat*)mgdl_AllocateGraphicsMemory(wallAmount * VERTEX_BUFFER_VERTEX_SIZE * sizeof(GLfloat));
     }
     if (floorData->uvBuffer == nullptr)
     {
-        floorData->uvBuffer = (GLfloat*)mgdl_AllocateGraphicsMemory(wallAmount * floorData->FLOOR_BUFFER_UV_SIZE * sizeof(GLfloat));
+        floorData->uvBuffer = (GLfloat*)mgdl_AllocateGraphicsMemory(wallAmount * UV_BUFFER_UV_SIZE * sizeof(GLfloat));
     }
 
     static const int wallsToIndicesMultiplier = 3;
@@ -823,9 +823,6 @@ static void TesselateFloor(BunnySector_Map* map, u16 sectorIndex, float unitsPer
     indicesBefore = polytess->BeginPolygon(floorNormal, uvOffset, sectorWallNum);
 
     GLfloat vertex[3];
-    Vector2 calculatedUV;
-    GLfloat uv[2];
-
 
     polytess->BeginContour(contour_outline);
 
@@ -839,13 +836,7 @@ static void TesselateFloor(BunnySector_Map* map, u16 sectorIndex, float unitsPer
             vertex[0] = w.x;
             vertex[1] = 0.0f;
             vertex[2] = w.y;
-            // TODO The parameters are always same except for w
-            Vector2 textureScale = Vector2New(1,1);
-            calculatedUV = TesselatorBuffer::CalculateFloorOrCeilingUV(textureScale, w, unitsPerMeterForUV);
-            uv[0] = calculatedUV.x;
-            uv[1] = calculatedUV.y;
-
-            polytess->AddVertexToPoly(vertex, uv);
+            polytess->AddVertexToPoly(vertex);
         }
 
         polytess->EndContour();
@@ -907,7 +898,7 @@ void OpenGLRender_CreateFloorBuffers(BunnySector_Map* map)
 void OpenGLRender_StartDrawingFloorsFromBuffer(BunnySector_Map* map)
 {
     const MapFloorVertexData* floorData = &map->floorVertexData;
-    mgdl_CacheFlushRange(floorData->floorBuffer, floorData->floorBufferSizeVertices * floorData->FLOOR_BUFFER_VERTEX_SIZE * sizeof(GLfloat));
+    mgdl_CacheFlushRange(floorData->floorBuffer, floorData->floorBufferSizeVertices * VERTEX_BUFFER_VERTEX_SIZE * sizeof(GLfloat));
     mgdl_CacheFlushRange(floorData->floorIndexBuffer, floorData->floorIndexBufferSize * sizeof(GLushort));
 
 }
@@ -1061,7 +1052,7 @@ void OpenGLRender_WriteToObj(BunnySector_Map* map, const char* filename, RenderS
     {
         Tesselator_BufferIndices indices = floorData->floorStartIndices[si];
 
-        ObjExport_WriteVertices(&floorData->floorBuffer[indices.vertexIndex * floorData->FLOOR_BUFFER_VERTEX_SIZE], indices.vertexCount, floorData->FLOOR_BUFFER_VERTEX_SIZE,
+        ObjExport_WriteVertices(&floorData->floorBuffer[indices.vertexIndex * VERTEX_BUFFER_VERTEX_SIZE], indices.vertexCount, VERTEX_BUFFER_VERTEX_SIZE,
                                 map->GetFloory(si), firstFloorBuffer,
                                 mgdl_BufferPrintf("%s", "Floor buffer"));
     }
@@ -1069,7 +1060,7 @@ void OpenGLRender_WriteToObj(BunnySector_Map* map, const char* filename, RenderS
     {
         Tesselator_BufferIndices indices = floorData->floorStartIndices[si];
 
-        ObjExport_WriteVertices(&floorData->floorBuffer[indices.vertexIndex * floorData->FLOOR_BUFFER_VERTEX_SIZE], indices.vertexCount, floorData->FLOOR_BUFFER_VERTEX_SIZE,
+        ObjExport_WriteVertices(&floorData->floorBuffer[indices.vertexIndex * VERTEX_BUFFER_VERTEX_SIZE], indices.vertexCount, VERTEX_BUFFER_VERTEX_SIZE,
                                 map->GetCeilingy(si), firstCeilingBuffer,
                                 mgdl_BufferPrintf("%s", "Ceiling buffer"));
     }

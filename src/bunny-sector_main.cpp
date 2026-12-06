@@ -29,6 +29,8 @@
 #	include "../scripts/angel.hpp"
 #endif
 
+// NOTE DEBUG
+#include "doom/block_segment.h"
 
 
 
@@ -71,7 +73,7 @@ static void DrawDebugMenu()
 {
 	mgdl_InitOrthoProjection(1.0f);
 	Menu_ReadDefaultInputs(debugMenu);
-	Menu_Start(debugMenu, 0, mgdl_GetScreenHeight(), 64);
+	Menu_Start(debugMenu, 0, mgdl_GetScreenHeight(), 128);
 	Menu_Toggle(debugMenu, "DEBUG", &debugMenuVisible);
 
 	if (debugMenuVisible)
@@ -82,6 +84,9 @@ static void DrawDebugMenu()
 	{
 		// TODO
 	}
+
+	Menu_TextF(debugMenu, "Subsectors drawn: %d", GetSubSectorDrawCount());
+	DrawBlockSegmentDebug(debugMenu);
 	// Reload Map config but not map itself
 
 	// 

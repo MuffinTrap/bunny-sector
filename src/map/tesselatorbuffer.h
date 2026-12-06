@@ -19,11 +19,13 @@ private:
 
 	// These are given as parameters
 	GLfloat* vertexBuffer = nullptr;
-	// TODO Separate UV buffer because floor and ceiling can have different scale and offset and rotations
+	// This uvBuffer holds both floor and ceiling UVs. First floor UV of vertex, then ceiling UV
+	// size of uvBuffer is twice the size of vertexBuffer
 	GLfloat* uvBuffer = nullptr;
 	GLushort* indexBuffer = nullptr;
 	u32 vertexBufferSize = 0;
 	u32 indexBufferSize = 0;
+	u32 uvBufferSize = 0;
 	RectF activeUVLimits;
 
 	// Tesselation counting

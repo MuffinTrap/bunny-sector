@@ -6,3 +6,4 @@
  */
 void InitDoomRender(float verticalFovDegrees);
 void RenderDoomMap(DoomMap* map);
+int GetSubSectorDrawCount();

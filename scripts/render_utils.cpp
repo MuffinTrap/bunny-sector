@@ -1,4 +1,4 @@
-#if defined(STUPID_WINDOWS)
+//#if defined(STUPID_WINDOWS)
 bool DEBUG_DRAW = true;
 bool DEBUG_LOG = false;
 bool RENDER_2D_WALLS = false;
@@ -200,6 +200,7 @@ Vector2 GetConvertXY()
 // WALL DRAWING
 // /////////////
 
+/*
 void DrawWall3D(Vector2 left, Vector2 right, s16 picnumMiddle, s16 picnumBottom, s16 picnumTop, s8 shade)
 {
 	if (DEBUG_LOG)
@@ -246,6 +247,7 @@ void DrawWall3D(Vector2 left, Vector2 right, s16 picnumMiddle, s16 picnumBottom,
 		BunnySector_DrawWallF(left.x, left.y, right.x, right.y, wallNormal.x, wallNormal.y, SECTOR_FLOORY, SECTOR_CEILINGY, picnumMiddle, shade);
 	}
 }
+*/
 
 
 
@@ -996,4 +998,4 @@ void DrawWall2DFill(float ax, float ayt, float ayb, float az,
 	glEnd();
 }
 
-#endif
+//#endif
